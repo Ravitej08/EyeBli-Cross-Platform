@@ -1,0 +1,129 @@
+Build a cross-platform mobile application called EyeBlink designed to reduce eye strain caused by excessive social media usage.
+
+Platform  
+Create a cross-platform app (Android + iOS) using React Native or Flutter.
+
+Core Idea  
+EyeBlink runs in the background after the user presses an ON/OFF toggle inside the app.  
+When enabled, the app periodically displays a very short black overlay (0.5 seconds) to encourage the user to blink.
+
+Default blink interval: 5 seconds  
+Users can customize both the interval and overlay duration in settings.
+
+The overlay should not lock the phone, not close apps, and should disappear automatically after the short duration.
+
+App Targeting System (Important)
+
+The blink overlay should ONLY activate when specific social media apps are being used.  
+All other apps must work normally without interruption.
+
+Default monitored apps:
+
+- YouTube  
+- Instagram  
+- TikTok  
+- Facebook  
+- Snapchat  
+- X (Twitter)  
+- Threads  
+- Reddit
+
+Apps that should NOT be interrupted by default:
+
+- Gallery / Photos / Album apps  
+- Messaging apps (WhatsApp, Telegram, SMS)  
+- Banking apps  
+- Work / productivity apps  
+- System apps  
+- Phone calls  
+- Maps / navigation
+
+Users must have a Settings page where they can customize which apps EyeBlink monitors.
+
+Kid Mode (Special Feature)
+
+Enable an optional Kid Mode for children.
+
+Behavior:
+Instead of showing only a black screen, show a blinking eye animation on the black background to visually encourage kids to blink.
+
+Requirements:
+- Include 5 different blinking eye animations
+- Rotate them sequentially or randomly
+- Use one animation per blink trigger
+
+Example rotation:  
+Eye Animation 1 → Eye Animation 2 → Eye Animation 3 → Eye Animation 4 → Eye Animation 5 → repeat.
+
+Overlay Behavior
+
+When the user is inside a monitored app (for example YouTube):
+
+Every 5 seconds:
+- Display a 0.5 second full-screen black overlay
+- If Kid Mode is ON → show blinking eye animation
+- If Kid Mode is OFF → show simple black blink screen
+
+Then automatically return to the previous screen.
+
+Floating Quick Access Control
+
+Create a small floating sidebar button similar to gaming mode overlays used in smartphones.
+
+Features of the floating control:
+
+- Small semi-transparent edge button
+- Does not block screen content
+- Can be dragged to screen edge
+- Quick actions:
+  - Toggle EyeBlink ON/OFF
+  - Open settings
+  - Enable Kid Mode
+
+Users must be able to enable or disable this floating button.
+
+App Interface
+
+Home Screen:
+- App title: EyeBlink
+- Large ON/OFF toggle
+- Status text: "EyeBlink Active" or "EyeBlink Disabled"
+
+Settings Screen:
+Allow users to configure:
+
+- Blink interval (seconds)
+- Overlay duration
+- Enable / Disable Kid Mode
+- Enable / Disable floating button
+- App targeting list (select which apps trigger blink overlay)
+
+UI Design
+
+- Minimal and clean interface
+- Dark theme friendly
+- Simple icons
+- Lightweight UI
+
+Technical Requirements
+
+- Efficient background service
+- Detect currently active app
+- Trigger overlay only for monitored apps
+- Smooth overlay transitions
+- Low battery usage
+- Modular architecture for future expansion
+
+Expected Output
+
+Generate:
+- Full project structure
+- UI screens
+- Background service logic
+- App detection system
+- Overlay implementation
+- Animation system for Kid Mode
+- Settings management
+- Cross-platform compatibility
+
+Application Name: EyeBlink
