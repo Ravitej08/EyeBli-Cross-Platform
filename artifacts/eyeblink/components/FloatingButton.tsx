@@ -20,27 +20,29 @@ const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
 const BTN_SIZE = 48;
 const EDGE_MARGIN = 8;
 
+const INITIAL_X = SCREEN_W - BTN_SIZE - EDGE_MARGIN;
+const INITIAL_Y = SCREEN_H * 0.35;
+
 export function FloatingButton() {
   const { settings, toggleEnabled } = useEyeBlink();
   const insets = useSafeAreaInsets();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuAnim = useRef(new Animated.Value(0)).current;
 
-  const position = useRef(
-    new Animated.ValueXY({
-      x: SCREEN_W - BTN_SIZE - EDGE_MARGIN,
-      y: SCREEN_H * 0.35,
-    })
-  ).current;
-
+  // Track the committed (settled) position in a plain ref — never access _value internals
+  const posRef = useRef({ x: INITIAL_X, y: INITIAL_Y });
+  const position = useRef(new Animated.ValueXY({ x: INITIAL_X, y: INITIAL_Y })).current;
   const isDragging = useRef(false);
 
   const snapToEdge = (x: number, y: number) => {
-    const snapX = x < SCREEN_W / 2 ? EDGE_MARGIN : SCREEN_W - BTN_SIZE - EDGE_MARGIN;
-    const clampY = Math.max(
-      insets.top + 60,
-      Math.min(y, SCREEN_H - insets.bottom - BTN_SIZE - 60)
-    );
+    const topLimit = insets.top + 60;
+    const bottomLimit = SCREEN_H - insets.bottom - BTN_SIZE - 60;
+    const snapX = x + BTN_SIZE / 2 < SCREEN_W / 2 ? EDGE_MARGIN : SCREEN_W - BTN_SIZE - EDGE_MARGIN;
+    const clampY = Math.max(topLimit, Math.min(y, bottomLimit));
+
+    // Update plain ref so next gesture starts from the right place
+    posRef.current = { x: snapX, y: clampY };
+
     Animated.spring(position, {
       toValue: { x: snapX, y: clampY },
       useNativeDriver: false,
@@ -54,24 +56,33 @@ export function FloatingButton() {
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: (_, gs) =>
         Math.abs(gs.dx) > 4 || Math.abs(gs.dy) > 4,
+
       onPanResponderGrant: () => {
         isDragging.current = false;
-        position.extractOffset();
+        // Set offset to current committed position, then reset value to 0
+        position.setOffset(posRef.current);
+        position.setValue({ x: 0, y: 0 });
       },
+
       onPanResponderMove: (_, gs) => {
         if (Math.abs(gs.dx) > 3 || Math.abs(gs.dy) > 3) {
           isDragging.current = true;
         }
         position.setValue({ x: gs.dx, y: gs.dy });
       },
+
       onPanResponderRelease: (_, gs) => {
+        // Flatten: committed = offset + value = posRef + gesture delta
         position.flattenOffset();
-        const vals = position as any;
-        const cx = vals._value.x + gs.dx;
-        const cy = vals._value.y + gs.dy;
+
         if (isDragging.current) {
-          snapToEdge(cx, cy);
+          const finalX = posRef.current.x + gs.dx;
+          const finalY = posRef.current.y + gs.dy;
+          snapToEdge(finalX, finalY);
           setMenuOpen(false);
+        } else {
+          // It was a tap — update posRef to current settled position (no move)
+          posRef.current = { x: posRef.current.x, y: posRef.current.y };
         }
       },
     })
@@ -85,7 +96,7 @@ export function FloatingButton() {
     setMenuOpen(next);
     Animated.spring(menuAnim, {
       toValue: next ? 1 : 0,
-      useNativeDriver: true,
+      useNativeDriver: false,
       tension: 80,
       friction: 10,
     }).start();
@@ -97,12 +108,12 @@ export function FloatingButton() {
     }
     toggleEnabled();
     setMenuOpen(false);
-    Animated.spring(menuAnim, { toValue: 0, useNativeDriver: true }).start();
+    Animated.spring(menuAnim, { toValue: 0, useNativeDriver: false }).start();
   };
 
   const handleSettings = () => {
     setMenuOpen(false);
-    Animated.spring(menuAnim, { toValue: 0, useNativeDriver: true }).start();
+    Animated.spring(menuAnim, { toValue: 0, useNativeDriver: false }).start();
     router.push("/(tabs)/settings");
   };
 
@@ -129,11 +140,10 @@ export function FloatingButton() {
         >
           <Pressable style={styles.menuItem} onPress={handleToggle}>
             <Feather
-              name={settings.isEnabled ? "power" : "power"}
+              name="power"
               size={16}
               color={settings.isEnabled ? Colors.danger : Colors.success}
             />
-            <View style={styles.menuItemDot} />
           </Pressable>
           <View style={styles.menuDivider} />
           <Pressable style={styles.menuItem} onPress={handleSettings}>
@@ -171,10 +181,6 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     justifyContent: "center",
     alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
     elevation: 10,
     borderWidth: 1,
     borderColor: "rgba(0,217,192,0.3)",
@@ -187,8 +193,6 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     backgroundColor: Colors.navy,
-    borderWidth: 1.5,
-    borderColor: Colors.navy,
   },
   menu: {
     position: "absolute",
@@ -200,10 +204,6 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     padding: 8,
     gap: 4,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.5,
-    shadowRadius: 16,
     elevation: 20,
     minWidth: 48,
     alignItems: "center",
@@ -215,14 +215,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: Colors.surface,
-  },
-  menuItemDot: {
-    position: "absolute",
-    bottom: 6,
-    right: 6,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
   },
   menuDivider: {
     width: "80%",
